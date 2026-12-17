@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>STARLIGHT VANGUARD 3D — Projek 11 Space Shooter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./static/css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="game" aria-label="Arena 3D Starlight Vanguard"></canvas>
+  <div id="flash"></div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="pill"><span>Skor</span><b id="hScore">0</b></div>
+      <div class="pill"><span>Level</span><b id="hLevel">1</b></div>
+      <div class="pill gold"><span>🪙</span><b id="hCredits">0</b></div>
+      <div class="pill combo"><span>Combo</span><b id="hCombo">—</b></div>
+      <div class="pill hp"><span>HP</span><span id="hHp" class="segs"></span></div>
+      <div class="spacer"></div>
+      <button id="btnAuto" class="chip">Auto: ON</button>
+      <button id="btnMusic" class="chip">🎵 ON</button>
+      <button id="btnMute" class="chip">🔊</button>
+      <button id="btnPause" class="chip" title="Jeda (Esc / P)">⏸</button>
+    </div>
+
+    <div id="bossBar" class="hidden">
+      <div id="bossName">Boss</div>
+      <div class="bar"><div id="bossFill"></div></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="dashBox" class="meter dash">
+        <button id="btnDash" class="meter-btn" title="Dash / Barrel Roll (klik kanan, ketuk trackpad 2x, Shift / E)">DASH</button>
+        <div class="bar"><div id="dashFill"></div></div>
+      </div>
+      <div id="ultBox" class="meter ult">
+        <button id="btnUlt" class="meter-btn" title="Ultimate (Spasi / Q / F)">ULT</button>
+        <div class="bar"><div id="ultFill"></div></div>
+        <div id="ultLabel">ENERGI 0%</div>
+      </div>
+    </div>
+    <div id="fps">— FPS</div>
+  </div>
+
+  <div id="banner" class="banner"></div>
+  <div id="toast"></div>
+
+  <!-- ===================== MENU ===================== -->
+  <section id="ovMenu" class="overlay hidden">
+    <div class="card wide">
+      <div class="menu-grid">
+        <div>
+          <p class="eyebrow">Projek 11 · Arcade Space Shooter 3D</p>
+          <h1>STARLIGHT VANGUARD</h1>
+          <p class="muted">Lindungi galaksi dari armada Void. Kumpulkan Star Credits, modifikasi pesawatmu di Hangar, dan taklukkan Boss yang makin kuat di setiap level.</p>
+          <label class="field">Nama Pilot
+            <input id="pilotName" maxlength="18" placeholder="Pilot" autocomplete="off">
+          </label>
+          <div id="menuProfile" class="stats"></div>
+          <div class="row">
+            <button id="btnStart" class="btn">🚀 Mulai Misi</button>
+            <button id="btnHangarMenu" class="btn alt">🛠️ Hangar Shop</button>
+          </div>
+          <details class="controls">
+            <summary>Kontrol</summary>
+            <ul>
+              <li>Kursor mouse/trackpad = pesawat (atau <kbd>WASD</kbd>/<kbd>Panah</kbd>, sentuh layar)</li>
+              <li><b>Auto: ON</b> menembak otomatis · saat OFF, tahan klik kiri</li>
+              <li>Klik kanan, ketuk trackpad 2×, atau <kbd>Shift</kbd>/<kbd>E</kbd>: Dash (kebal sesaat)</li>
+              <li><kbd>Spasi</kbd> (atau <kbd>Q</kbd>/<kbd>F</kbd>): Ultimate saat energi 100%</li>
+              <li><kbd>Esc</kbd>/<kbd>P</kbd>: jeda · <kbd>R</kbd>: ulangi</li>
+            </ul>
+          </details>
+          <a id="linkKlasik" class="link" href="klasik">Mainkan versi 2D klasik →</a>
+        </div>
+        <div>
+          <h3 class="lb-title">🏆 Papan Skor Top 10</h3>
+          <ol id="lbList" class="lb"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== JEDA ===================== -->
+  <section id="ovPause" class="overlay hidden">
+    <div class="card">
+      <h2>Jeda</h2>
+      <p class="muted">Tarik napas dulu, Pilot. Tekan <kbd>Esc</kbd> untuk lanjut.</p>
+      <div class="row">
+        <button id="btnResume" class="btn">▶ Lanjut (Esc)</button>
+        <button id="btnQuit" class="btn ghost">Keluar ke Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LEVEL CLEAR ===================== -->
+  <section id="ovClear" class="overlay hidden">
+    <div class="card">
+      <h2 id="clearTitle">LEVEL CLEAR!</h2>
+      <div id="clearStats" class="stats"></div>
+      <div class="row">
+        <button id="btnNext" class="btn">Lanjut ▶</button>
+        <button id="btnHangarClear" class="btn alt">🛠️ Hangar Shop</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== GAME OVER ===================== -->
+  <section id="ovOver" class="overlay hidden">
+    <div class="card wide">
+      <div class="menu-grid">
+        <div>
+          <h2 class="danger">GAME OVER</h2>
+          <div id="overStats" class="stats"></div>
+          <div class="row">
+            <button id="btnRetry" class="btn">↻ Main Lagi (R)</button>
+            <button id="btnHangarOver" class="btn alt">🛠️ Hangar Shop</button>
+            <button id="btnMenuOver" class="btn ghost">Menu</button>
+          </div>
+        </div>
+        <div>
+          <h3 class="lb-title">🏆 Papan Skor Top 10</h3>
+          <ol id="overLb" class="lb"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== HANGAR SHOP ===================== -->
+  <aside id="hangar" class="hidden">
+    <div class="hangar-head">
+      <div>
+        <p class="eyebrow">Hangar Shop</p>
+        <h2>Modifikasi Pesawat</h2>
+      </div>
+      <button id="btnCloseHangar" class="chip" title="Tutup (Esc)">✕</button>
+    </div>
+    <div class="wallet">🪙 <b id="hangarCredits">0</b> <span>Star Credits</span></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="upgrades">Upgrade</button>
+      <button class="tab" data-tab="skins">Skin</button>
+      <button class="tab" data-tab="ultimates">Ultimate</button>
+    </div>
+    <div id="hangarList"></div>
+  </aside>
+
+  <!-- ===================== MUAT & FALLBACK ===================== -->
+  <div id="loading" class="overlay"><div class="card"><h2>STARLIGHT VANGUARD</h2><p class="muted">Menyiapkan hangar 3D…</p></div></div>
+  <div id="fallback" class="overlay hidden"><div class="card">
+    <h2>Mesin 3D belum bisa jalan 🛰️</h2>
+    <p id="fallbackMsg" class="muted"></p>
+    <div class="row"><a id="linkKlasikFb" class="btn" href="klasik">Main versi 2D klasik</a><button class="btn ghost" onclick="location.reload()">Coba lagi</button></div>
+  </div></div>
+
+  <script type="module">
+    // Versi 2D klasik butuh server Flask: sembunyikan tautannya di hosting statis
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+      document.getElementById('linkKlasikFb').classList.add('hidden');
+    }
+    const gagal = (pesan) => {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('fallbackMsg').textContent = pesan;
+      document.getElementById('fallback').classList.remove('hidden');
+    };
+    const adaWebGL = (() => {
+      try {
+        const c = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+      } catch (e) { return false; }
+    })();
+    if (!adaWebGL) {
+      gagal('Browser atau perangkat ini tidak mendukung WebGL. Coba aktifkan akselerasi hardware, atau mainkan versi 2D klasik.');
+    } else {
+      import("./static/js/game.js").catch((err) => {
+        console.error(err);
+        gagal('Three.js gagal dimuat dari CDN (periksa koneksi internet). Detail: ' + err.message);
+      });
+    }
+  </script>
+</body>
+</html>

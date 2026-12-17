@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STARLIGHT VANGUARD — Projek 11 Space Shooter</title>
+  <style>
+    :root {
+      --bg:#070B18; --card:#10162B; --panel:#0B1022; --border:rgba(130,170,255,.16);
+      --ink:#F2F5FF; --muted:#8F9BBF; --cyan:#49E3FF; --rose:#FF5C8D; --gold:#FFC857; --green:#52E5A8;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:radial-gradient(circle at 20% 10%, #172042 0%, #070B18 65%);
+      color:var(--ink); display:flex; align-items:center; justify-content:center; padding:18px;
+    }
+    .wrap {
+      width:100%; max-width:1040px; display:grid;
+      grid-template-columns:minmax(360px, 600px) minmax(260px, 1fr); gap:18px; align-items:start;
+    }
+    @media (max-width: 900px) { .wrap { grid-template-columns:1fr; max-width:600px; } }
+    .stage-box {
+      position:relative; background:var(--card); border:1px solid var(--border);
+      border-radius:18px; padding:12px; box-shadow:0 24px 60px rgba(0,0,0,.6);
+    }
+    .hud-top {
+      display:flex; justify-content:space-between; align-items:center; gap:8px;
+      margin-bottom:10px; font-size:.88rem; flex-wrap:wrap;
+    }
+    .hud-pill {
+      background:var(--panel); border:1px solid var(--border); border-radius:10px;
+      padding:6px 11px; display:flex; align-items:center; gap:6px; font-weight:600;
+    }
+    .hud-pill strong { color:var(--cyan); font-family:ui-monospace, monospace; font-size:1rem; }
+    .hud-pill.combo strong { color:var(--gold); }
+    .hud-pill.hp strong { color:var(--rose); letter-spacing:2px; }
+    .canvas-wrap { position:relative; border-radius:14px; overflow:hidden; border:1px solid rgba(73,227,255,.22); }
+    canvas { display:block; width:100%; height:auto; background:#050814; cursor:crosshair; }
+    .overlay {
+      position:absolute; inset:0; background:rgba(6,10,24,.82); backdrop-filter:blur(6px);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center; padding:26px; gap:12px;
+    }
+    .overlay.hidden { display:none; }
+    .overlay h1 {
+      margin:0; font-size:2rem; letter-spacing:1.5px;
+      background:linear-gradient(90deg, var(--cyan), #B89BFF, var(--rose));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .overlay p { margin:0; color:var(--muted); max-width:400px; line-height:1.5; font-size:.93rem; }
+    .pilot-row { display:flex; gap:8px; align-items:center; margin-top:4px; }
+    .pilot-row input {
+      background:#0D1328; border:1px solid var(--border); color:var(--ink);
+      padding:9px 12px; border-radius:10px; font-size:.95rem; width:175px; text-align:center;
+    }
+    .btn {
+      border:none; border-radius:11px; padding:10px 20px; font-weight:700; font-size:.95rem;
+      cursor:pointer; color:#070B18; background:linear-gradient(135deg, var(--cyan), #7CF3D4);
+      box-shadow:0 8px 24px rgba(73,227,255,.28); transition:transform .1s ease;
+    }
+    .btn:active { transform:scale(.96); }
+    .btn.rose { background:linear-gradient(135deg, var(--rose), #FF8E6E); color:#fff; box-shadow:0 8px 24px rgba(255,92,141,.3); }
+    .btn.sm { padding:6px 11px; font-size:.78rem; border-radius:8px; box-shadow:none; background:var(--panel); color:var(--ink); border:1px solid var(--border); }
+    .side { display:flex; flex-direction:column; gap:14px; }
+    .card {
+      background:var(--card); border:1px solid var(--border); border-radius:16px;
+      padding:16px 18px; box-shadow:0 16px 40px rgba(0,0,0,.38);
+    }
+    .card h3 { margin:0 0 10px; font-size:.96rem; display:flex; align-items:center; justify-content:space-between; }
+    .ctrl-list { list-style:none; padding:0; margin:0; font-size:.84rem; color:var(--muted); display:grid; gap:6px; }
+    .ctrl-list kbd {
+      background:#1B2444; color:var(--cyan); padding:2px 6px; border-radius:5px;
+      font-family:ui-monospace, monospace; font-size:.78rem; border:1px solid rgba(73,227,255,.25);
+    }
+    .pup-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:.8rem; }
+    .pup { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 10px; }
+    .pup strong { display:block; margin-bottom:2px; }
+    table { width:100%; border-collapse:collapse; font-size:.83rem; }
+    th, td { padding:7px 6px; border-bottom:1px solid rgba(255,255,255,.06); text-align:left; }
+    th { color:var(--muted); font-weight:600; font-size:.76rem; text-transform:uppercase; }
+    td.num { text-align:right; font-family:ui-monospace, monospace; color:var(--gold); font-weight:700; }
+    .stats-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; width:100%; max-width:380px; }
+    .sbox { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; }
+    .sbox span { display:block; font-size:.72rem; color:var(--muted); }
+    .sbox strong { font-size:1.25rem; color:var(--gold); font-family:ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="stage-box">
+      <div class="hud-top">
+        <div class="hud-pill">SKOR <strong id="hudScore">0</strong></div>
+        <div class="hud-pill">WAVE <strong id="hudWave">1</strong></div>
+        <div class="hud-pill combo">COMBO <strong id="hudCombo">x1</strong></div>
+        <div class="hud-pill hp">HP <strong id="hudHp">♥♥♥</strong></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn sm" id="btnAuto" onclick="toggleAutoFire()">Auto: ON</button>
+          <button class="btn sm" id="btnMute" onclick="toggleMute()">🔊</button>
+          <button class="btn sm" onclick="togglePause()">⏸</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="560" height="680"></canvas>
+
+        <!-- Layar Mulai -->
+        <div class="overlay" id="startOverlay">
+          <h1>STARLIGHT VANGUARD</h1>
+          <p>Hancurkan gelombang pesawat musuh, kumpulkan Power-Up, dan kalahkan <strong>Star Dreadnought Boss</strong> setiap 3 wave!</p>
+          <div class="pilot-row">
+            <input id="pilotName" value="Dawud" maxlength="18" placeholder="Nama Pilot">
+            <button class="btn" onclick="startGame()">🚀 MULAI MISI</button>
+          </div>
+          <p style="font-size:.78rem">Gerak pakai <strong>WASD / Panah</strong> atau geser <strong>Mouse</strong> di layar</p>
+        </div>
+
+        <!-- Layar Pause -->
+        <div class="overlay hidden" id="pauseOverlay">
+          <h1>MISI DIJEDA</h1>
+          <p>Tekan tombol di bawah atau tombol <strong>P</strong> untuk melanjutkan.</p>
+          <div style="display:flex;gap:10px">
+            <button class="btn" onclick="togglePause()">▶ Lanjutkan</button>
+            <button class="btn rose" onclick="startGame()">↺ Ulangi</button>
+          </div>
+        </div>
+
+        <!-- Layar Game Over -->
+        <div class="overlay hidden" id="overOverlay">
+          <h1>MISI SELESAI</h1>
+          <div class="stats-grid">
+            <div class="sbox"><span>SKOR AKHIR</span><strong id="goScore">0</strong></div>
+            <div class="sbox"><span>WAVE</span><strong id="goWave">1</strong></div>
+            <div class="sbox"><span>MAX COMBO</span><strong id="goCombo">x1</strong></div>
+          </div>
+          <p id="goStatus" style="color:var(--green);font-size:.85rem">Skor tersimpan ke papan peringkat!</p>
+          <button class="btn rose" onclick="startGame()">🚀 MAIN LAGI</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <h3>🏆 Papan Skor Tertinggi <button class="btn sm" onclick="resetBoard()">Reset</button></h3>
+        <table>
+          <thead><tr><th>#</th><th>Pilot</th><th>Wave</th><th style="text-align:right">Skor</th></tr></thead>
+          <tbody id="lbBody">
+            <tr><td colspan="4" style="color:var(--muted);text-align:center">Belum ada skor. Jadilah yang pertama!</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>⚡ Power-Up Tempur</h3>
+        <div class="pup-grid">
+          <div class="pup"><strong style="color:var(--cyan)">⚡ Spread Shot</strong>Laser 3 arah selama 9 detik</div>
+          <div class="pup"><strong style="color:#8CB8FF">🛡️ Energy Shield</strong>Menahan 1 kali serangan musuh</div>
+          <div class="pup"><strong style="color:var(--green)">❤️ Repair Kit</strong>Menambah +1 HP (maks 5)</div>
+          <div class="pup"><strong style="color:var(--gold)">💣 Nova Bomb</strong>Ledakan area sapu peluru &amp; musuh</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🎮 Kontrol</h3>
+        <ul class="ctrl-list">
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑↓←→</kbd> atau <strong>Mouse</strong> — Gerakkan pesawat</li>
+          <li><kbd>Space</kbd> — Tembak manual (bisa pakai <strong>Auto: ON</strong>)</li>
+          <li><kbd>P</kbd> — Pause / Lanjutkan &nbsp;|&nbsp; <kbd>R</kbd> — Main Ulang</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+
+    // --- Sintesis Efek Suara Web Audio (100% offline tanpa file MP3!) ---
+    let audioCtx = null;
+    let muted = false;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    function sfx(freq, freqEnd, dur, type = "square", gain = 0.06) {
+      if (muted) return;
+      try {
+        ensureAudio();
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(25, freqEnd), t + dur);
+        g.gain.setValueAtTime(gain, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur);
+      } catch (_) {}
+    }
+
+    // --- State Game ---
+    let state = "start"; // start | playing | paused | over
+    let autoFire = true;
+    let score = 0, wave = 1, killsInWave = 0, targetKills = 10;
+    let combo = 1, comboTimer = 0, maxCombo = 1;
+    let shake = 0, bossBanner = 0;
+    let keys = {};
+    let pointerActive = false, pointerX = W / 2, pointerY = H - 90;
+
+    const stars = Array.from({ length: 85 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.8 + 0.5,
+      s: Math.random() * 75 + 25,
+      a: Math.random() * 0.65 + 0.25,
+    }));
+
+    let player, bullets, enemyBullets, enemies, powerups, particles, popups, shockwaves, boss;
+    let spawnTimer = 0, fireTimer = 0;
+
+    function resetEntities() {
+      player = { x: W / 2, y: H - 86, r: 16, hp: 3, maxHp: 5, shield: false, spreadTimer: 0, invuln: 0, tilt: 0 };
+      bullets = []; enemyBullets = []; enemies = []; powerups = [];
+      particles = []; popups = []; shockwaves = []; boss = null;
+      score = 0; wave = 1; killsInWave = 0; targetKills = 10;
+      combo = 1; comboTimer = 0; maxCombo = 1;
+      shake = 0; bossBanner = 0; spawnTimer = 0.6; fireTimer = 0;
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById("hudScore").textContent = score.toLocaleString("id-ID");
+      document.getElementById("hudWave").textContent = wave;
+      document.getElementById("hudCombo").textContent = "x" + combo;
+      document.getElementById("hudHp").textContent = "♥".repeat(Math.max(0, player.hp)) + (player.shield ? " 🛡️" : "");
+    }
+
+    function spawnParticles(x, y, color, count = 16, speed = 170) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const sp = Math.random() * speed + 35;
+        particles.push({
+          x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          life: Math.random() * 0.45 + 0.2, maxLife: 0.65,
+          r: Math.random() * 3 + 1.2, color,
+        });
+      }
+    }
+
+    function addPopup(x, y, text, color = "#FFC857") {
+      popups.push({ x, y, text, color, life: 0.85 });
+    }
+
+    function dropPowerup(x, y, chance = 0.22) {
+      if (Math.random() > chance) return;
+      const pool = ["SPREAD", "SHIELD", "HP", "NOVA"];
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      powerups.push({ x, y, kind, vy: 95, r: 13 });
+    }
+
+    function spawnEnemy() {
+      const roll = Math.random();
+      let type = "scout";
+      if (wave >= 2 && roll > 0.52 && roll <= 0.84) type = "striker";
+      else if (wave >= 2 && roll > 0.84) type = "heavy";
+
+      const cfg = {
+        scout:   { r: 15, hp: 1 + Math.floor(wave / 4), speed: 150 + wave * 12, score: 100, color: "#FF5C8D" },
+        striker: { r: 18, hp: 2 + Math.floor(wave / 3), speed: 105 + wave * 8,  score: 180, color: "#B87BFF" },
+        heavy:   { r: 24, hp: 5 + wave,                 speed: 68 + wave * 5,   score: 320, color: "#FFC857" },
+      }[type];
+
+      enemies.push({
+        type, x: Math.random() * (W - 70) + 35, y: -30,
+        r: cfg.r, hp: cfg.hp, maxHp: cfg.hp, speed: cfg.speed,
+        score: cfg.score, color: cfg.color,
+        phase: Math.random() * Math.PI * 2, shootCd: Math.random() * 1.2 + 0.8,
+      });
+    }
+
+    function spawnBoss() {
+      const hp = 45 + wave * 18;
+      boss = {
+        x: W / 2, y: -90, targetY: 112, r: 52, hp, maxHp: hp,
+        vx: 95 + wave * 8, shootCd: 1.0, pattern: 0,
+      };
+      bossBanner = 2.4;
+      sfx(220, 110, 0.45, "sawtooth", 0.08);
+    }
+
+    function shootPlayer() {
+      const y = player.y - 20;
+      if (player.spreadTimer > 0) {
+        bullets.push({ x: player.x, y, vx: 0, vy: -560, r: 4, color: "#49E3FF" });
+        bullets.push({ x: player.x - 10, y: y + 4, vx: -115, vy: -540, r: 3.5, color: "#7CF3D4" });
+        bullets.push({ x: player.x + 10, y: y + 4, vx: 115, vy: -540, r: 3.5, color: "#7CF3D4" });
+        sfx(680, 980, 0.07, "triangle", 0.045);
+      } else {
+        bullets.push({ x: player.x, y, vx: 0, vy: -560, r: 4, color: "#49E3FF" });
+        sfx(560, 820, 0.06, "triangle", 0.04);
+      }
+    }
+
+    function damagePlayer() {
+      if (player.invuln > 0) return;
+      if (player.shield) {
+        player.shield = false;
+        player.invuln = 1.1;
+        shake = 8;
+        spawnParticles(player.x, player.y, "#49E3FF", 22, 200);
+        addPopup(player.x, player.y - 24, "SHIELD BLOCK!", "#49E3FF");
+        sfx(420, 180, 0.2, "sine", 0.07);
+        updateHud();
+        return;
+      }
+      player.hp -= 1;
+      player.invuln = 1.4;
+      combo = 1; comboTimer = 0;
+      shake = 14;
+      spawnParticles(player.x, player.y, "#FF5C8D", 28, 220);
+      sfx(180, 55, 0.32, "sawtooth", 0.09);
+      updateHud();
+      if (player.hp <= 0) triggerGameOver();
+    }
+
+    function registerKill(x, y, baseScore, color) {
+      comboTimer = 2.6;
+      combo = Math.min(5, combo + 1);
+      maxCombo = Math.max(maxCombo, combo);
+      const pts = baseScore * combo;
+      score += pts;
+      killsInWave += 1;
+      spawnParticles(x, y, color, 20, 190);
+      addPopup(x, y, "+" + pts, combo >= 4 ? "#FFC857" : "#49E3FF");
+      sfx(240, 75, 0.16, "sawtooth", 0.06);
+      dropPowerup(x, y, 0.21);
+
+      if (!boss && killsInWave >= targetKills) {
+        wave += 1;
+        killsInWave = 0;
+        targetKills = 10 + wave * 3;
+        addPopup(W / 2, H / 2 - 40, "WAVE " + wave + "!", "#52E5A8");
+        sfx(440, 880, 0.25, "triangle", 0.07);
+        if (wave % 3 === 0) spawnBoss();
+      }
+      updateHud();
+    }
+
+    function applyPowerup(p) {
+      sfx(520, 1040, 0.18, "sine", 0.07);
+      if (p.kind === "SPREAD") {
+        player.spreadTimer = 9.0;
+        addPopup(p.x, p.y, "⚡ SPREAD SHOT!", "#49E3FF");
+      } else if (p.kind === "SHIELD") {
+        player.shield = true;
+        addPopup(p.x, p.y, "🛡️ SHIELD ON!", "#8CB8FF");
+      } else if (p.kind === "HP") {
+        player.hp = Math.min(player.maxHp, player.hp + 1);
+        addPopup(p.x, p.y, "❤️ +1 HP", "#52E5A8");
+      } else if (p.kind === "NOVA") {
+        shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 480, alpha: 1 });
+        enemyBullets = [];
+        shake = 14;
+        sfx(150, 40, 0.45, "sawtooth", 0.1);
+        addPopup(player.x, player.y - 25, "💣 NOVA BOMB!", "#FFC857");
+        enemies.forEach(e => { e.hp -= 6; });
+        if (boss) boss.hp -= 14;
+      }
+      updateHud();
+    }
+
+    function update(dt) {
+      // Latar bintang parallax
+      stars.forEach(st => {
+        st.y += st.s * dt;
+        if (st.y > H) { st.y = -4; st.x = Math.random() * W; }
+      });
+
+      if (state !== "playing") return;
+
+      if (shake > 0) shake = Math.max(0, shake - dt * 28);
+      if (bossBanner > 0) bossBanner -= dt;
+      if (player.invuln > 0) player.invuln -= dt;
+      if (player.spreadTimer > 0) player.spreadTimer -= dt;
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) { combo = 1; updateHud(); }
+      }
+
+      // Gerak player (Keyboard atau Mouse)
+      const spd = 330;
+      let dx = 0, dy = 0;
+      if (keys["ArrowLeft"] || keys["KeyA"]) dx -= 1;
+      if (keys["ArrowRight"] || keys["KeyD"]) dx += 1;
+      if (keys["ArrowUp"] || keys["KeyW"]) dy -= 1;
+      if (keys["ArrowDown"] || keys["KeyS"]) dy += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        pointerActive = false;
+        const len = Math.hypot(dx, dy);
+        player.x += (dx / len) * spd * dt;
+        player.y += (dy / len) * spd * dt;
+        player.tilt = dx * 0.25;
+      } else if (pointerActive) {
+        const diffX = pointerX - player.x;
+        player.x += diffX * Math.min(1, dt * 13);
+        player.y += (pointerY - player.y) * Math.min(1, dt * 13);
+        player.tilt = Math.max(-0.28, Math.min(0.28, diffX * 0.01));
+      } else {
+        player.tilt *= 0.85;
+      }
+      player.x = Math.max(22, Math.min(W - 22, player.x));
+      player.y = Math.max(50, Math.min(H - 24, player.y));
+
+      // Tembak
+      fireTimer -= dt;
+      const fireDelay = player.spreadTimer > 0 ? 0.14 : 0.16;
+      if ((autoFire || keys["Space"]) && fireTimer <= 0) {
+        shootPlayer();
+        fireTimer = fireDelay;
+      }
+
+      // Spawn musuh
+      if (!boss) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnEnemy();
+          spawnTimer = Math.max(0.32, 1.15 - wave * 0.07);
+        }
+      }
+
+      // Peluru player
+      bullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+      bullets = bullets.filter(b => b.y > -20 && b.x > -20 && b.x < W + 20);
+
+      // Peluru musuh
+      enemyBullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+      enemyBullets = enemyBullets.filter(b => b.y < H + 20 && b.y > -20 && b.x > -20 && b.x < W + 20);
+
+      // Update musuh
+      enemies.forEach(e => {
+        e.y += e.speed * dt;
+        if (e.type === "striker") {
+          e.phase += dt * 3.5;
+          e.x += Math.sin(e.phase) * 110 * dt;
+        }
+        e.x = Math.max(e.r, Math.min(W - e.r, e.x));
+        if (e.type !== "scout") {
+          e.shootCd -= dt;
+          if (e.shootCd <= 0 && e.y > 20 && e.y < H - 180) {
+            const ang = Math.atan2(player.y - e.y, player.x - e.x);
+            const sp = 215 + wave * 10;
+            enemyBullets.push({ x: e.x, y: e.y + e.r, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 5, color: "#FF6B9D" });
+            if (e.type === "heavy") {
+              enemyBullets.push({ x: e.x - 12, y: e.y + e.r, vx: -50, vy: sp, r: 5, color: "#FFC857" });
+              enemyBullets.push({ x: e.x + 12, y: e.y + e.r, vx: 50, vy: sp, r: 5, color: "#FFC857" });
+            }
+            e.shootCd = e.type === "heavy" ? 1.7 : 1.5;
+          }
+        }
+      });
+
+      // Update Boss
+      if (boss) {
+        if (boss.y < boss.targetY) {
+          boss.y += 90 * dt;
+        } else {
+          boss.x += boss.vx * dt;
+          if (boss.x < 75 || boss.x > W - 75) boss.vx *= -1;
+          boss.shootCd -= dt;
+          if (boss.shootCd <= 0) {
+            boss.pattern = (boss.pattern + 1) % 2;
+            const n = boss.pattern === 0 ? 9 : 5;
+            for (let i = 0; i < n; i++) {
+              const spread = boss.pattern === 0 ? (Math.PI * 0.8) : (Math.PI * 0.45);
+              const baseAng = boss.pattern === 0 ? Math.PI / 2 : Math.atan2(player.y - boss.y, player.x - boss.x);
+              const ang = baseAng - spread / 2 + (spread * i) / (n - 1);
+              enemyBullets.push({
+                x: boss.x, y: boss.y + 32,
+                vx: Math.cos(ang) * 230, vy: Math.sin(ang) * 230,
+                r: 6, color: boss.pattern === 0 ? "#FFC857" : "#FF5C8D",
+              });
+            }
+            boss.shootCd = Math.max(0.65, 1.2 - wave * 0.04);
+          }
+        }
+      }
+
+      // Tabrakan peluru player -> musuh & boss
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        let hit = false;
+        for (let j = enemies.length - 1; j >= 0; j--) {
+          const e = enemies[j];
+          if (Math.hypot(b.x - e.x, b.y - e.y) < b.r + e.r) {
+            e.hp -= 1;
+            hit = true;
+            spawnParticles(b.x, b.y, "#49E3FF", 5, 80);
+            break;
+          }
+        }
+        if (!hit && boss && Math.hypot(b.x - boss.x, b.y - boss.y) < b.r + boss.r) {
+          boss.hp -= 1;
+          hit = true;
+          spawnParticles(b.x, b.y, "#FFC857", 6, 95);
+        }
+        if (hit) bullets.splice(i, 1);
+      }
+
+      // Cek musuh hancur atau menabrak player
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        if (e.hp <= 0) {
+          registerKill(e.x, e.y, e.score, e.color);
+          enemies.splice(j, 1);
+          continue;
+        }
+        if (Math.hypot(e.x - player.x, e.y - player.y) < e.r + player.r - 3) {
+          spawnParticles(e.x, e.y, e.color, 18, 160);
+          enemies.splice(j, 1);
+          damagePlayer();
+          continue;
+        }
+        if (e.y > H + 40) enemies.splice(j, 1);
+      }
+
+      // Cek Boss kalah
+      if (boss && boss.hp <= 0) {
+        score += 1500;
+        shake = 20;
+        spawnParticles(boss.x, boss.y, "#FFC857", 65, 300);
+        spawnParticles(boss.x, boss.y, "#FF5C8D", 45, 240);
+        shockwaves.push({ x: boss.x, y: boss.y, r: 15, maxR: 360, alpha: 1 });
+        addPopup(boss.x, boss.y, "BOSS DEFEATED +1500!", "#FFC857");
+        dropPowerup(boss.x, boss.y, 1.0);
+        sfx(140, 35, 0.55, "sawtooth", 0.11);
+        boss = null;
+        wave += 1;
+        killsInWave = 0;
+        updateHud();
+      }
+
+      // Tabrakan peluru musuh -> player
+      for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const b = enemyBullets[i];
+        if (Math.hypot(b.x - player.x, b.y - player.y) < b.r + player.r - 4) {
+          enemyBullets.splice(i, 1);
+          damagePlayer();
+        }
+      }
+
+      // Power-ups
+      for (let i = powerups.length - 1; i >= 0; i--) {
+        const p = powerups[i];
+        p.y += p.vy * dt;
+        if (Math.hypot(p.x - player.x, p.y - player.y) < p.r + player.r + 6) {
+          applyPowerup(p);
+          powerups.splice(i, 1);
+        } else if (p.y > H + 30) {
+          powerups.splice(i, 1);
+        }
+      }
+
+      // Partikel, popups & shockwaves
+      particles.forEach(pt => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; });
+      particles = particles.filter(pt => pt.life > 0);
+      popups.forEach(pp => { pp.y -= 42 * dt; pp.life -= dt; });
+      popups = popups.filter(pp => pp.life > 0);
+      shockwaves.forEach(sw => { sw.r += 720 * dt; sw.alpha = Math.max(0, 1 - sw.r / sw.maxR); });
+      shockwaves = shockwaves.filter(sw => sw.r < sw.maxR);
+    }
+
+    function draw() {
+      ctx.save();
+      if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+      // Latar luar angkasa
+      ctx.fillStyle = "#050814";
+      ctx.fillRect(0, 0, W, H);
+      stars.forEach(st => {
+        ctx.fillStyle = `rgba(210,230,255,${st.a})`;
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Shockwaves
+      shockwaves.forEach(sw => {
+        ctx.strokeStyle = `rgba(255,200,87,${sw.alpha})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+      });
+
+      // Power-ups
+      const pupColors = { SPREAD: "#49E3FF", SHIELD: "#8CB8FF", HP: "#52E5A8", NOVA: "#FFC857" };
+      const pupIcon = { SPREAD: "⚡", SHIELD: "🛡", HP: "♥", NOVA: "★" };
+      powerups.forEach(p => {
+        ctx.fillStyle = pupColors[p.kind];
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#070B18"; ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(pupIcon[p.kind], p.x, p.y + 1);
+      });
+
+      // Peluru
+      bullets.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x - 2, b.y - 8, 4, 15);
+      });
+      enemyBullets.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Musuh
+      enemies.forEach(e => {
+        ctx.save(); ctx.translate(e.x, e.y);
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.moveTo(0, e.r);
+        ctx.lineTo(-e.r, -e.r * 0.75);
+        ctx.lineTo(0, -e.r * 0.3);
+        ctx.lineTo(e.r, -e.r * 0.75);
+        ctx.closePath(); ctx.fill();
+        if (e.maxHp > 1) {
+          ctx.fillStyle = "rgba(0,0,0,.55)";
+          ctx.fillRect(-e.r, -e.r - 8, e.r * 2, 4);
+          ctx.fillStyle = "#52E5A8";
+          ctx.fillRect(-e.r, -e.r - 8, (e.hp / e.maxHp) * e.r * 2, 4);
+        }
+        ctx.restore();
+      });
+
+      // Boss
+      if (boss) {
+        ctx.save(); ctx.translate(boss.x, boss.y);
+        ctx.fillStyle = "#34204F";
+        ctx.strokeStyle = "#FFC857"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 44); ctx.lineTo(-56, 8); ctx.lineTo(-42, -36);
+        ctx.lineTo(42, -36); ctx.lineTo(56, 8); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#FF5C8D";
+        ctx.beginPath(); ctx.arc(0, 6, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Bar HP Boss di atas layar
+        ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(60, 14, W - 120, 12);
+        ctx.fillStyle = "#FF5C8D"; ctx.fillRect(60, 14, (boss.hp / boss.maxHp) * (W - 120), 12);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("STAR DREADNOUGHT BOSS", W / 2, 23);
+      }
+
+      // Pesawat Player
+      if (player && player.hp > 0) {
+        const blink = player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0;
+        if (!blink) {
+          ctx.save();
+          ctx.translate(player.x, player.y);
+          ctx.rotate(player.tilt);
+          // Api pendorong
+          ctx.fillStyle = player.spreadTimer > 0 ? "#FFC857" : "#49E3FF";
+          ctx.beginPath();
+          ctx.moveTo(-6, 14); ctx.lineTo(0, 26 + Math.random() * 6); ctx.lineTo(6, 14); ctx.fill();
+          // Badan pesawat
+          ctx.fillStyle = "#E8F1FF";
+          ctx.beginPath();
+          ctx.moveTo(0, -22); ctx.lineTo(-18, 16); ctx.lineTo(-5, 11);
+          ctx.lineTo(0, 16); ctx.lineTo(5, 11); ctx.lineTo(18, 16);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#49E3FF";
+          ctx.beginPath(); ctx.ellipse(0, -3, 4.5, 8, 0, 0, Math.PI * 2); ctx.fill();
+          if (player.shield) {
+            ctx.strokeStyle = "rgba(73,227,255,.78)"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Partikel & Popups
+      particles.forEach(pt => {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      popups.forEach(pp => {
+        ctx.globalAlpha = Math.min(1, pp.life * 1.4);
+        ctx.fillStyle = pp.color; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(pp.text, pp.x, pp.y);
+      });
+      ctx.globalAlpha = 1;
+
+      if (bossBanner > 0) {
+        ctx.fillStyle = "rgba(255,92,141,.22)"; ctx.fillRect(0, H / 2 - 36, W, 72);
+        ctx.fillStyle = "#FFC857"; ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("⚠️ WARNING: BOSS APPROACHING ⚠️", W / 2, H / 2 + 8);
+      }
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function startGame() {
+      ensureAudio();
+      resetEntities();
+      state = "playing";
+      document.getElementById("startOverlay").classList.add("hidden");
+      document.getElementById("pauseOverlay").classList.add("hidden");
+      document.getElementById("overOverlay").classList.add("hidden");
+    }
+
+    function togglePause() {
+      if (state === "playing") {
+        state = "paused";
+        document.getElementById("pauseOverlay").classList.remove("hidden");
+      } else if (state === "paused") {
+        state = "playing";
+        document.getElementById("pauseOverlay").classList.add("hidden");
+      }
+    }
+
+    function toggleAutoFire() {
+      autoFire = !autoFire;
+      document.getElementById("btnAuto").textContent = autoFire ? "Auto: ON" : "Auto: OFF";
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById("btnMute").textContent = muted ? "🔇" : "🔊";
+    }
+
+    async function triggerGameOver() {
+      state = "over";
+      document.getElementById("goScore").textContent = score.toLocaleString("id-ID");
+      document.getElementById("goWave").textContent = wave;
+      document.getElementById("goCombo").textContent = "x" + maxCombo;
+      document.getElementById("overOverlay").classList.remove("hidden");
+
+      const nama = document.getElementById("pilotName").value.trim() || "Dawud";
+      try {
+        const resp = await fetch("/api/leaderboard", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nama, skor: score, wave, combo_maks: maxCombo }),
+        });
+        const data = await resp.json();
+        if (data.ok) renderLeaderboard(data.leaderboard);
+      } catch (_) {}
+    }
+
+    function renderLeaderboard(list) {
+      const tbody = document.getElementById("lbBody");
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center">Belum ada skor. Jadilah yang pertama!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = "";
+      list.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : String(idx + 1);
+        tr.innerHTML = `<td>${medal}</td><td></td><td>W${row.wave}</td><td class="num">${row.skor.toLocaleString("id-ID")}</td>`;
+        tr.children[1].textContent = row.nama;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadBoard() {
+      try {
+        const resp = await fetch("/api/leaderboard");
+        const data = await resp.json();
+        if (data.ok) renderLeaderboard(data.leaderboard);
+      } catch (_) {}
+    }
+
+    async function resetBoard() {
+      const resp = await fetch("/api/leaderboard", { method: "DELETE" });
+      const data = await resp.json();
+      if (data.ok) renderLeaderboard([]);
+    }
+
+    // Event Keyboard & Mouse/Touch
+    window.addEventListener("keydown", e => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+      keys[e.code] = true;
+      if (e.code === "KeyP") togglePause();
+      if (e.code === "KeyR" && (state === "over" || state === "paused")) startGame();
+    });
+    window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+    function updatePointer(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointerX = ((clientX - rect.left) / rect.width) * W;
+      pointerY = ((clientY - rect.top) / rect.height) * H;
+      pointerActive = true;
+    }
+    canvas.addEventListener("mousemove", e => { if (state === "playing") updatePointer(e.clientX, e.clientY); });
+    canvas.addEventListener("touchmove", e => {
+      if (state === "playing" && e.touches[0]) {
+        e.preventDefault();
+        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    resetEntities();
+    loadBoard();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
