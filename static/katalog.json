@@ -1,0 +1,113 @@
+{
+  "upgrades": {
+    "cannon": {
+      "nama": "Plasma Cannon",
+      "min": 1,
+      "maks": 5,
+      "biaya": [
+        300,
+        700,
+        1400,
+        2500
+      ],
+      "info": "Single → Twin → Triple Spread → Quad → Penta Overdrive"
+    },
+    "hull": {
+      "nama": "Titanium Hull",
+      "min": 1,
+      "maks": 5,
+      "biaya": [
+        250,
+        600,
+        1200,
+        2200
+      ],
+      "info": "+1 Max HP per level, pelat armor bertambah"
+    },
+    "engine": {
+      "nama": "Ion Thruster",
+      "min": 1,
+      "maks": 5,
+      "biaya": [
+        200,
+        500,
+        1000,
+        1800
+      ],
+      "info": "Lebih cepat, cooldown Dash lebih singkat"
+    },
+    "shield_cap": {
+      "nama": "Aegis Shield",
+      "min": 0,
+      "maks": 3,
+      "biaya": [
+        400,
+        900,
+        1700
+      ],
+      "info": "Mulai tiap level dengan lapisan Energy Shield"
+    },
+    "magnet": {
+      "nama": "Credit Magnet",
+      "min": 1,
+      "maks": 5,
+      "biaya": [
+        150,
+        400,
+        800,
+        1500
+      ],
+      "info": "Radius sedot koin lebih luas, nilai kredit +20%/level"
+    },
+    "wingman": {
+      "nama": "Wingman Drone",
+      "min": 0,
+      "maks": 2,
+      "biaya": [
+        1200,
+        3000
+      ],
+      "info": "1–2 drone pendamping yang ikut menembak"
+    }
+  },
+  "skins": {
+    "vanguard": {
+      "nama": "Starlight Vanguard",
+      "harga": 0,
+      "info": "Putih-Cyan"
+    },
+    "crimson": {
+      "nama": "Crimson Ace",
+      "harga": 800,
+      "info": "Merah-Emas"
+    },
+    "obsidian": {
+      "nama": "Obsidian Phantom",
+      "harga": 1500,
+      "info": "Gelap-Ungu Neon"
+    },
+    "solaris": {
+      "nama": "Solaris Prime",
+      "harga": 2500,
+      "info": "Emas-Zamrud"
+    }
+  },
+  "ultimates": {
+    "hyperion": {
+      "nama": "Hyperion Beam",
+      "harga": 0,
+      "info": "Laser raksasa ~2,5 detik, menembus musuh"
+    },
+    "supernova": {
+      "nama": "Supernova Pulse",
+      "harga": 2000,
+      "info": "Gelombang ledakan + hapus semua peluru musuh"
+    },
+    "orbital": {
+      "nama": "Orbital Swarm",
+      "harga": 3000,
+      "info": "Belasan homing missile pengejar"
+    }
+  },
+  "batas_reward_per_kirim": 50000
+}
